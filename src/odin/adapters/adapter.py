@@ -238,18 +238,21 @@ def response_types(*oargs, **okwargs):
             # If Accept header is present, resolve the response type appropriately, otherwise
             # coerce to the default before calling the decorated function
             if 'Accept' in request.headers:
+                response_type = okwargs['default'] if 'default' in okwargs else 'text/plain'
+                request.headers['Accept'] = response_type
+            else:
 
                 if request.headers['Accept'] == '*/*':
-                    if 'default' in okwargs:
-                        response_type = okwargs['default']
-                    else:
-                        response_type = 'text/plain'
-                else:
                     for accept_type in request.headers['Accept'].split(','):
                         accept_type = accept_type.split(';')[0]
                         if accept_type in oargs:
                             response_type = accept_type
                             break
+                else:
+                    if 'default' in okwargs:
+                        response_type = okwargs['default']
+                    else:
+                        response_type = 'text/plain'
 
                 # If it was not possible to resolve a response type or there was not default
                 # given, return an error code 406
@@ -257,10 +260,6 @@ def response_types(*oargs, **okwargs):
                     return ApiAdapterResponse(
                         "Requested content types not supported", status_code=406
                     )
-
-            else:
-                response_type = okwargs['default'] if 'default' in okwargs else 'text/plain'
-                request.headers['Accept'] = response_type
 
             # Call the decorated function
             return func(_self, path, request)
